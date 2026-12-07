@@ -31,7 +31,7 @@ api_key_file = "secrets/cloud_api_key"
 # ② 你的笔记文件夹（必填）：Markdown 文件夹或 Obsidian 仓库，只在本地读取
 # ---------------------------------------------------------------------------
 [vault]
-path = "examples/vault"            # 例如 "~/Documents/Obsidian/我的仓库"
+path = "demo/模拟人生"            # 自带的演示数据；换成你的笔记，例如 "~/Documents/Obsidian/我的仓库"
 
 # 以下为可选项（括号内为默认值）
 # profile_tag  = "profile"         # 带这个标签的笔记 = 你的画像，每次都会完整读取

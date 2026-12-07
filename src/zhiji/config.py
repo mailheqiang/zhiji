@@ -12,8 +12,11 @@ def _env(name: str, default=None):
     return os.environ.get(f"ZHIJI_{name}") or os.environ.get(f"PCA_{name}") or default
 
 
-ROOT = Path(_env("HOME", Path(__file__).resolve().parents[2]))
+PKG_ROOT = Path(__file__).resolve().parents[2]          # the downloaded project folder
+ROOT = Path(_env("HOME", PKG_ROOT))                      # the instance folder (config.toml, data/)
 CONFIG_FILE = Path(_env("CONFIG", ROOT / "config.toml"))
+DEMO_DIR = PKG_ROOT / "demo"
+DEMO_CONFIG = DEMO_DIR / "config.demo.toml"
 
 # Base URLs for common providers. Most expose an OpenAI-compatible Chat Completions API.
 # Model names change often, so the user always fills in `model` themselves.
@@ -61,7 +64,7 @@ class LocalConfig:
 
 @dataclass
 class VaultConfig:
-    path: str = "examples/vault"
+    path: str = "demo/模拟人生"
     private_dirs: list[str] = field(default_factory=lambda: ["private"])
     private_tag: str = "private"
     profile_tag: str = "profile"
@@ -90,6 +93,7 @@ class Config:
     vault: VaultConfig
     pipeline: PipelineConfig
     data_dir: Path
+    demo: bool = False            # True when running on the bundled demo data (no config.toml yet)
 
     @property
     def vault_path(self) -> Path:
@@ -142,6 +146,9 @@ def _merge(base: dict, over: dict) -> dict:
 
 
 def load_config(path: Path | None = None) -> Config:
+    demo = False
+    if path is None and not CONFIG_FILE.exists() and not _env("CONFIG") and DEMO_CONFIG.exists():
+        path, demo = DEMO_CONFIG, True            # no personal config yet -> bundled demo, zero setup
     path = path or CONFIG_FILE
     if not path.exists():
         raise ConfigError(f"找不到配置文件 {path}。请先运行安装脚本，或执行：uv run zhiji setup")
@@ -172,4 +179,6 @@ def load_config(path: Path | None = None) -> Config:
     data_dir = Path(os.path.expanduser(raw.get("data_dir", "data")))
     data_dir = data_dir if data_dir.is_absolute() else ROOT / data_dir
     data_dir.mkdir(parents=True, exist_ok=True)
-    return Config(cloud, local, vault, pipeline, data_dir)
+    if demo and not Path(vault.path).is_absolute():
+        vault.path = str(PKG_ROOT / vault.path)   # demo notes always live in the project folder
+    return Config(cloud, local, vault, pipeline, data_dir, demo=demo)

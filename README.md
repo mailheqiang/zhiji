@@ -34,17 +34,16 @@
 
 ---
 
-## 1 分钟体验（不需要任何 key）
+## 下载就能体验（不需要任何 key）
 
-项目自带一个虚构人物的示例笔记（`examples/vault/`）和演示配置，装好 [Ollama](https://ollama.com/download) 并下载模型（`ollama pull qwen3:8b && ollama pull bge-m3`）后：
+项目自带演示数据 [`demo/模拟人生/`](demo/)：一位虚构的二胎妈妈的笔记。**还没有配置自己的知识库时，知己会自动使用它**，所以下载、安装后不用填任何东西就能在本地跑起来。
 
-```bash
-git clone https://github.com/mailheqiang/zhiji.git
-cd zhiji
-ZHIJI_CONFIG=examples/config.demo.toml uv run zhiji index
-ZHIJI_CONFIG=examples/config.demo.toml uv run zhiji ask --offline "我今年的副业目标是什么？"
-ZHIJI_CONFIG=examples/config.demo.toml uv run zhiji web      # 打开聊天页面
-```
+1. 下载：`git clone https://github.com/mailheqiang/zhiji.git`（或在 GitHub 页面点 Code → Download ZIP）。
+2. 安装：macOS 双击 `install.command`（Windows 双击 `install.bat`，Linux 运行 `./install.sh`）。第一个问题"先用演示数据体验？"直接回车即可。
+3. 打开：双击 `chat.command`（聊天）或 `workbench.command`（工作台），试试问"我想做副业，有什么建议？"。
+
+> 需要 [Ollama](https://ollama.com/download) 来运行本地模型，安装脚本会提示并帮你下载模型（约 6GB）。
+> 想换成自己的笔记：运行 `uv run zhiji setup`，演示数据不受影响。可以试着问的问题见 [`demo/README.md`](demo/README.md)。
 
 ## 快速开始（3 步）
 
@@ -178,7 +177,7 @@ tags: [profile]
 ```
 
 写笔记的诀窍：**写具体事实**（"21:00–23:00 有空"胜过"比较忙"）、**写清楚不会和不喜欢**（"英语一般""不喜欢推销"）、**记录真实反馈**（"发小红书有 200 个收藏"）。
-示例见 `examples/vault/`。
+示例见自带的演示数据 `demo/模拟人生/`。
 
 ---
 
@@ -227,6 +226,7 @@ uv run zhiji workbench        # 工作台（独立窗口；加 --browser 在浏�
 
 ## 文档
 
+- [介绍](docs/介绍.md)：一页看懂知己（适合转发给别人）
 - [用户手册](docs/USER_GUIDE.md)：详细使用说明、看懂报告、常见问题
 - [架构说明](docs/ARCHITECTURE.md)：工作原理、目录结构、如何扩展
 - [配置示例](config.example.toml)：所有可配置项

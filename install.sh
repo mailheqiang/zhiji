@@ -28,7 +28,12 @@ if [[ -f config.toml ]]; then
   echo "已存在 config.toml。"
   if yes "要重新配置吗？"; then uv run zhiji setup; fi
 else
-  uv run zhiji setup
+  echo "可以先用自带的演示数据「模拟人生」体验（不需要任何 key，全部在本地运行），以后随时运行 uv run zhiji setup 换成自己的。"
+  if yes "先用演示数据体验？（选 n 现在就配置自己的模型和笔记）"; then
+    echo "好的，使用演示模式。"
+  else
+    uv run zhiji setup
+  fi
 fi
 
 step "3/5 本地模型"

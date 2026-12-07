@@ -38,6 +38,20 @@ def make_title(text: str, limit: int = 24) -> str:
     return (t[:limit].rstrip() + "…") if len(t) > limit else (t or "新对话")
 
 
+def resolve_chat_dir(cfg) -> Path:
+    """Folder for conversations and reports: the one chosen on the chat page (data/web.json),
+    otherwise <data_dir>/对话记录 so everything works without any setup."""
+    state = cfg.data_dir / "web.json"
+    if state.exists():
+        try:
+            chosen = json.loads(state.read_text(encoding="utf-8")).get("chat_dir")
+            if chosen:
+                return Path(chosen)
+        except (OSError, ValueError):
+            pass
+    return cfg.data_dir / "对话记录"
+
+
 class ChatStore:
     def __init__(self, root: Path):
         self.root = root

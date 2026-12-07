@@ -158,9 +158,9 @@ class App:
 
     # -- state
     @property
-    def chat_dir(self) -> Path | None:
+    def chat_dir(self) -> Path:
         d = self.state.get("chat_dir")
-        return Path(d) if d else None
+        return Path(d) if d else self.cfg.data_dir / "对话记录"     # default: works without any setup
 
     def set_chat_dir(self, raw: str) -> Path:
         p = Path(os.path.expanduser(raw.strip())).resolve()
@@ -184,7 +184,7 @@ class App:
 
     def info(self) -> dict:
         from .knowledge import index_file
-        out = {"chat_dir": str(self.chat_dir) if self.chat_dir else None,
+        out = {"chat_dir": str(self.chat_dir), "demo": self.cfg.demo,
                "vault": str(self.cfg.vault_path), "index_ready": index_file(self.cfg).exists(),
                "cloud": None, "cloud_remote": False, "local": None, "error": None}
         try:

@@ -4,10 +4,6 @@ chcp 65001 >nul
 set PYTHONIOENCODING=utf-8
 cd /d "%~dp0"
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-if not exist config.toml (
-  echo Not configured yet. Please run install.bat first.
-  pause
-  exit /b 1
-)
+if not exist config.toml echo Demo mode: no config yet, using the bundled demo data. Run "uv run zhiji setup" to use your own notes.
 uv run zhiji web
 pause

@@ -65,7 +65,8 @@ zhiji/
 │       ├── openai_compat.py   任意 OpenAI 兼容接口（云端或本地）
 │       ├── anthropic_sdk.py   Anthropic 官方 SDK
 │       └── ollama.py          Ollama 原生接口（默认本地）
-├── examples/vault/            示例笔记（虚构人物）
+├── demo/                      演示数据：模拟人生/（虚构人物的笔记）、config.demo.toml、README.md
+│                              没有 config.toml 时自动使用（演示模式）
 ├── tests/                     离线单元测试（无需模型）
 └── docs/
 ```

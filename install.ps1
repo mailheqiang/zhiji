@@ -22,7 +22,10 @@ uv sync --all-extras --quiet
 Step "2/5 Configuration (LLM + API key + notes folder)"
 if (Test-Path config.toml) {
     if (AskYes "config.toml exists. Reconfigure?") { uv run zhiji setup }
-} else { uv run zhiji setup }
+} else {
+    Write-Host "You can try the bundled demo data first (no API key needed, runs fully locally). Run 'uv run zhiji setup' anytime to use your own notes."
+    if (-not (AskYes "Use the demo data for now? (n = configure your own model and notes now)")) { uv run zhiji setup }
+}
 
 Step "3/5 Local models"
 uv run zhiji install-models

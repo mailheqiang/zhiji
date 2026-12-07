@@ -1,6 +1,6 @@
 [project]
 name = "zhiji"
-version = "0.1.0"
+version = "0.2.0"
 description = "Let any LLM answer with your personal context, while your notes never leave your computer."
 readme = "README.md"
 requires-python = ">=3.11"

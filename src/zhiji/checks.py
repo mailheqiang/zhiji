@@ -18,7 +18,11 @@ def run_checks(cfg: Config, cloud: bool = True) -> list[dict]:
     def add(name, status, detail, hint=""):
         out.append({"name": name, "status": status, "detail": detail, "hint": hint})
 
-    add("配置文件", "ok", str(CONFIG_FILE))
+    if cfg.demo:
+        add("模式", "warn", "演示模式：还没有 config.toml，正在使用自带的演示数据「模拟人生」（虚构人物）",
+            "运行 `uv run zhiji setup` 配置自己的模型和笔记。")
+    else:
+        add("配置文件", "ok", str(CONFIG_FILE))
 
     try:
         notes, private = scan_vault(cfg.vault_path, cfg.vault)

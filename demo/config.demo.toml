@@ -1,0 +1,12 @@
+# 演示配置：不需要任何 API key，使用自带的演示数据「模拟人生」（虚构人物），全部在本地运行。
+# 还没有 config.toml 时，知己会自动使用本配置，不需要任何设置。也可以显式指定（在项目根目录）：
+#   ZHIJI_CONFIG=demo/config.demo.toml uv run zhiji index
+#   ZHIJI_CONFIG=demo/config.demo.toml uv run zhiji ask --offline "我今年的副业目标是什么？"
+#   ZHIJI_CONFIG=demo/config.demo.toml uv run zhiji web
+data_dir = "data/demo"
+
+[cloud]
+preset = "none"            # 不用云端，由本地模型代替
+
+[vault]
+path = "demo/模拟人生"

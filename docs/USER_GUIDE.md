@@ -101,7 +101,7 @@ macOS 双击 `install.command`；Windows 双击 `install.bat`；Linux 运行 `./
 
 **改完笔记后**：交互模式启动时会自动检测并重新索引；也可以输入 `/index` 或运行 `uv run zhiji index`。
 
-示例见 `examples/vault/`。
+示例见自带的演示数据 `demo/模拟人生/`（人物介绍在 `demo/README.md`）。
 
 ---
 

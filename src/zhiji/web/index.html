@@ -213,6 +213,7 @@ function renderInfo() {
                               "<br>💻 本地：" + esc(i.local || "-");
   const b = $("banner");
   if (i.error) { b.style.display = "block"; b.textContent = "⚠️ 模型初始化失败：" + i.error + "（请在终端运行 uv run zhiji doctor 检查）"; }
+  else if (i.demo) { b.style.display = "block"; b.textContent = "演示模式：正在使用自带的演示数据「模拟人生」（一位虚构的二胎妈妈）。想换成自己的笔记，运行 uv run zhiji setup。"; }
   else if (!i.index_ready) { b.style.display = "block"; b.textContent = "还没有为笔记建立索引，第一次提问时会自动建立。"; }
   else b.style.display = "none";
   renderHint();

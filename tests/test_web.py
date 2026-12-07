@@ -95,10 +95,12 @@ def test_foreign_origin_and_host_rejected(server):
     assert _req(base + "/", headers={"Host": "evil.example"})[0] == 403
 
 
-def test_send_requires_folder_then_saves(server, tmp_path):
+def test_send_works_without_choosing_a_folder(server, tmp_path):
     app, base = server
+    app._run = lambda *a: None                                   # no model needed for this test
     code, body = _req(base + "/api/send", app.token, "POST", {"text": "hi", "mode": "chat"})
-    assert code == 409                               # no folder chosen yet
+    assert code == 200                                           # default folder: data/对话记录
+    assert list((tmp_path / "对话记录").glob("*.md"))
     code, body = _req(base + "/api/chat-dir", app.token, "POST", {"path": str(tmp_path / "chats")})
     assert code == 200 and Path(json.loads(body)["chat_dir"]).is_dir()
 
@@ -121,3 +123,11 @@ def test_old_hidden_folder_is_migrated(tmp_path):
         '{"id": "20261124-174433-7b4050", "title": "t", "updated": "x", "messages": []}', encoding="utf-8")
     s = ChatStore(tmp_path)
     assert not (tmp_path / ".pca").exists() and [c["id"] for c in s.list()] == ["20261124-174433-7b4050"]
+
+
+def test_default_chat_dir_needs_no_setup(tmp_path):
+    from zhiji.chatlog import resolve_chat_dir
+    cfg = Config(CloudConfig(), LocalConfig(), VaultConfig(path=str(tmp_path)), PipelineConfig(), tmp_path)
+    assert resolve_chat_dir(cfg) == tmp_path / "对话记录"
+    (tmp_path / "web.json").write_text(json.dumps({"chat_dir": str(tmp_path / "x")}), encoding="utf-8")
+    assert resolve_chat_dir(cfg) == tmp_path / "x"

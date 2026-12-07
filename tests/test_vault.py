@@ -98,3 +98,20 @@ def test_api_key_file(tmp_path, monkeypatch):
     cfg.write_text('[cloud]\npreset = "deepseek"\nmodel = "m"\napi_key_file = "secrets/missing"\n[vault]\npath = "v"\n', encoding="utf-8")
     with pytest.raises(c.ConfigError, match="密钥文件"):
         c.load_config(cfg)
+
+
+def test_demo_mode_without_config(tmp_path, monkeypatch):
+    """A fresh download with no config.toml runs on the bundled demo data."""
+    import zhiji.config as c
+    monkeypatch.setattr(c, "CONFIG_FILE", tmp_path / "config.toml")      # does not exist
+    monkeypatch.setattr(c, "ROOT", tmp_path)
+    monkeypatch.setattr(c, "MACHINE_FILE", tmp_path / "none.toml")
+    monkeypatch.delenv("ZHIJI_CONFIG", raising=False)
+    monkeypatch.delenv("PCA_CONFIG", raising=False)
+    cfg = c.load_config()
+    assert cfg.demo and cfg.cloud.type == "none"
+    assert cfg.vault_path == c.PKG_ROOT / "demo" / "模拟人生" and (cfg.vault_path / "关于我.md").exists()
+    notes, private = scan_vault(cfg.vault_path, cfg.vault)
+    assert sum(n.is_profile for n in notes) == 5 and len(private) == 1
+    (tmp_path / "config.toml").write_text('[cloud]\npreset = "none"\n[vault]\npath = "v"\n', encoding="utf-8")
+    assert not c.load_config().demo                                       # a real config wins

@@ -83,9 +83,13 @@ def write_hybrid(cfg: Config, r: HybridResult, out_dir: Path | None = None) -> P
     return out
 
 
-def write_offline(cfg: Config, question: str, answer: str, sources: list[str]) -> Path:
+def write_offline(cfg: Config, question: str, answer: str, sources: list[str], out_dir: Path | None = None) -> Path:
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    out = _results_dir(cfg) / f"{stamp}-offline.md"
-    out.write_text(f"# 离线问答\n\n**问题**：{question}\n\n{answer}\n\n"
+    head = ""
+    if out_dir is not None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        head = "---\ntags: [zhiji-chat]\n---\n"
+    out = (out_dir or _results_dir(cfg)) / f"{stamp}-offline.md"
+    out.write_text(f"{head}# 离线问答\n\n**问题**：{question}\n\n{answer}\n\n"
                    f"> 使用的笔记：{', '.join(sources)}\n> 发送到云端：无\n", encoding="utf-8")
     return out

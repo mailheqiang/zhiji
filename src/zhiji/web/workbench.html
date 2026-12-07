@@ -259,7 +259,7 @@ function buildNav() {
   }
 }
 
-function setPath(p) {                                   // keep the end of long paths: "…/examples/vault"
+function setPath(p) {                                   // keep the end of long paths: "…/demo/模拟人生"
   const el = $("pPath"); el.title = p;
   el.textContent = p.length > 56 ? "…" + p.slice(-55) : p;
 }
@@ -602,7 +602,7 @@ $("reindexTop").onclick = async () => {
 function updateLive() {
   const i = S.info, live = $("live");
   live.className = "live " + (i.error ? "bad" : "ok");
-  $("liveText").textContent = i.error ? "模型不可用" : "运行中";
+  $("liveText").textContent = i.error ? "模型不可用" : (i.demo ? "演示模式" : "运行中");
   live.title = i.error ? i.error : `云端：${i.cloud_remote ? i.cloud : "未配置"} ｜ 本地：${i.local}`;
 }
 

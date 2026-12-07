@@ -69,9 +69,9 @@ def cmd_setup(_args) -> int:
     else:
         print("\n2) 已选择不使用云端，跳过 API key。")
 
-    print("\n3) 你的笔记文件夹（Markdown / Obsidian 仓库）。直接回车先用示例笔记体验。")
+    print("\n3) 你的笔记文件夹（Markdown / Obsidian 仓库）。直接回车先用自带的演示数据「模拟人生」。")
     while True:
-        vault = _ask("   路径", "examples/vault")
+        vault = _ask("   路径", "demo/模拟人生")
         p = Path(os.path.expanduser(vault))
         p = p if p.is_absolute() else ROOT / p
         if p.is_dir():
@@ -204,16 +204,18 @@ def cmd_index(_args) -> int:
 
 # ------------------------------------------------------------------ ask / chat
 def _run(agent, cfg, question: str, offline: bool) -> None:
+    from .chatlog import resolve_chat_dir
     from .report import write_hybrid, write_offline
+    out = resolve_chat_dir(cfg) / "报告"          # same place as the chat page's reports
     if offline:
         answer, sources = agent.offline(question)
         print(f"\n{answer}\n")
         print(f"（离线回答，使用笔记：{', '.join(sources)}）")
-        print(f"报告：{write_offline(cfg, question, answer, sources)}")
+        print(f"报告：{write_offline(cfg, question, answer, sources, out_dir=out)}")
     else:
         r = agent.hybrid(question)
         print(f"\n{r.summary}\n")
-        print(f"完整报告（含对照和隐私审计）：{write_hybrid(cfg, r)}")
+        print(f"完整报告（含对照和隐私审计）：{write_hybrid(cfg, r, out_dir=out)}")
 
 
 def cmd_ask(args) -> int:
