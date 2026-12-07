@@ -110,7 +110,28 @@ def cmd_setup(_args) -> int:
     except OSError:
         pass
     print(f"\n{GREEN}已保存 {CONFIG_FILE}{RESET}")
+    _offer_chat_migration()
     return 0
+
+
+def _offer_chat_migration() -> None:
+    """After leaving demo mode: offer to move the demo personal records into the knowledge base."""
+    from .chatlog import ChatStore, chosen_chat_dir
+    from .config import DEMO_CONFIG
+    from .records import CHATS_FOLDER, legacy_chat_dirs, migrate_records, prefs_path, records_root
+    try:
+        demo, cfg = load_config(DEMO_CONFIG), load_config()
+    except ConfigError:
+        return
+    dst = records_root(cfg)
+    sources = [chosen_chat_dir(demo) or records_root(demo) / CHATS_FOLDER, *legacy_chat_dirs(demo)]
+    n = sum(len(ChatStore(d).list()) for d in sources
+            if (d / ".zhiji").is_dir() and d.resolve() != (dst / CHATS_FOLDER).resolve())
+    has_prefs = prefs_path(demo).is_file() and prefs_path(demo).resolve() != prefs_path(cfg).resolve()
+    if (n or has_prefs) and _yes(f"\n演示环境里有 {n} 段对话{'和决策偏好' if has_prefs else ''}。要迁移到你的知识库 {dst} 吗？"):
+        m = migrate_records(sources, [prefs_path(demo)], dst)
+        ok(f"已迁移 {m['conversations']} 段对话、{m['reports']} 份报告" + ("、决策偏好" if m["prefs"] else "")
+           + (f"，跳过 {m['skipped']} 个重名项" if m["skipped"] else ""))
 
 
 # ------------------------------------------------------------- install-models
@@ -199,6 +220,91 @@ def cmd_index(_args) -> int:
     ok(f"私密笔记未被索引：{len(s['private_skipped'])} 篇")
     if s["profile_notes"] == 0:
         warn(f"没有画像笔记。给描述你自己的笔记加上 `tags: [{cfg.vault.profile_tag}]` 效果会更好。")
+    return 0
+
+
+# ---------------------------------------------------------------------- chats
+def cmd_chats_where(_args) -> int:
+    cfg = load_config()
+    from .chatlog import chosen_chat_dir, resolve_chat_dir
+    from .records import prefs_path, uses_demo_vault
+    where = resolve_chat_dir(cfg)
+    if chosen_chat_dir(cfg):
+        why = "你在聊天页面里选择的文件夹"
+    elif uses_demo_vault(cfg):
+        why = "演示环境（还没有指定自己的知识库）"
+    else:
+        why = "你的知识库里的「个人记录」（默认）"
+    print(f"对话记录保存在：{where}\n原因：{why}\n决策偏好：{prefs_path(cfg)}{'' if prefs_path(cfg).exists() else '（还没有，运行 zhiji prefs 提炼）'}")
+    return 0
+
+
+def cmd_chats_migrate(args) -> int:
+    cfg = load_config()
+    from .chatlog import ChatStore, migrate_chats, resolve_chat_dir
+    from .config import DEMO_CONFIG
+    src = Path(os.path.expanduser(args.source)) if args.source else resolve_chat_dir(load_config(DEMO_CONFIG))
+    dst = Path(os.path.expanduser(args.target)) if args.target else resolve_chat_dir(cfg)
+    if src.resolve() == dst.resolve():
+        warn("来源和目标是同一个文件夹，不需要迁移。")
+        return 0
+    n = len(ChatStore(src).list()) if (src / ".zhiji").is_dir() or (src / ".pca").is_dir() else 0
+    if not n:
+        warn(f"{src} 里没有对话。")
+        return 0
+    if not _yes(f"把 {src} 里的 {n} 段对话迁移到 {dst}？"):
+        return 0
+    m = migrate_chats(src, dst)
+    ok(f"已迁移 {m['conversations']} 段对话、{m['reports']} 份报告" + (f"，跳过 {m['skipped']} 个重名项" if m["skipped"] else ""))
+    return 0
+
+
+# ---------------------------------------------------------------------- connect / prefs
+def cmd_connect(args) -> int:
+    """Use my own knowledge base from now on, and bring the personal records along."""
+    from .records import connect_vault
+    vault = Path(os.path.expanduser(args.vault))
+    if not args.yes and not _yes(f"以后使用 {vault} 作为你的知识库，并把演示环境里的个人记录（对话、决策偏好）迁移过去？"):
+        return 0
+    m = connect_vault(vault)
+    ok(f"已接入知识库：{m['vault']}")
+    ok(f"个人记录：{m['records']}（迁入 {m['conversations']} 段对话、{m['reports']} 份报告"
+       + ("、决策偏好" if m["prefs"] else "") + (f"，跳过 {m['skipped']} 个重名项" if m["skipped"] else "") + "）")
+    if m["chat_dir_chosen"]:
+        warn(f"注意：你在聊天页面里选过对话文件夹 {m['chat_dir_chosen']}，新对话仍会存到那里。")
+    print("更新索引……")
+    cmd_index(None)
+    return 0
+
+
+def cmd_prefs(args) -> int:
+    """Distil decision preferences from past conversations; save the ones the user confirms."""
+    cfg = load_config()
+    from .providers import make_local_chat
+    from .records import conversations_to_review, extract_preferences, mark_reviewed, prefs_path, save_preferences
+    convs = conversations_to_review(cfg, all_history=args.all)
+    if not convs:
+        ok("没有新的对话需要提炼。" + ("" if args.all else "（加 --all 可以重新看全部对话）"))
+        return 0
+    print(f"用本地模型阅读 {len(convs)} 段对话，提炼你的决策偏好（不联网）……")
+    prefs = extract_preferences(cfg, make_local_chat(cfg.local), convs)
+    if not prefs:
+        ok("这些对话里还看不出稳定的偏好。")
+        mark_reviewed(cfg, convs)
+        return 0
+    for n, p in enumerate(prefs, 1):
+        print(f"  {n}. 【{p.domain}】{p.preference}\n     依据：{p.evidence}（把握：{p.confidence}）")
+    if args.yes:
+        chosen = prefs
+    else:
+        v = input("写入哪些？回车 = 全部，输入编号如 1 3，n = 都不要：").strip().lower()
+        if v == "n":
+            mark_reviewed(cfg, convs)
+            return 0
+        chosen = prefs if not v else [prefs[int(x) - 1] for x in re.split(r"[,\s，]+", v) if x.isdigit() and 0 < int(x) <= len(prefs)]
+    path = save_preferences(cfg, chosen, convs)
+    ok(f"已写入 {len(chosen)} 条：{path}（带画像标签，以后每次提问都会参考）")
+    cmd_index(None)
     return 0
 
 
@@ -291,6 +397,21 @@ def main() -> None:
     a.add_argument("--offline", action="store_true", help="离线模式：不联网")
     a.set_defaults(fn=cmd_ask)
     sub.add_parser("chat", help="交互模式（终端）").set_defaults(fn=cmd_chat)
+    cn = sub.add_parser("connect", help="接入自己的知识库，并把演示环境里的个人记录迁移过去")
+    cn.add_argument("vault", help="你的知识库（笔记文件夹 / Obsidian 仓库）路径")
+    cn.add_argument("--yes", action="store_true", help="不再询问（给 AI 助手代为执行时用）")
+    cn.set_defaults(fn=cmd_connect)
+    pf = sub.add_parser("prefs", help="从对话记录里提炼决策偏好（确认后写入画像）")
+    pf.add_argument("--all", action="store_true", help="重新看全部对话，而不只是上次之后的新对话")
+    pf.add_argument("--yes", action="store_true", help="全部写入，不再询问")
+    pf.set_defaults(fn=cmd_prefs)
+    ch = sub.add_parser("chats", help="对话记录：查看保存位置、迁移")
+    chs = ch.add_subparsers(dest="ccmd", required=True)
+    chs.add_parser("where", help="对话记录保存在哪里").set_defaults(fn=cmd_chats_where)
+    cm = chs.add_parser("migrate", help="迁移对话记录（默认：演示环境 → 当前位置）")
+    cm.add_argument("--from", dest="source", help="来源文件夹（默认：演示环境）")
+    cm.add_argument("--to", dest="target", help="目标文件夹（默认：当前保存位置）")
+    cm.set_defaults(fn=cmd_chats_migrate)
     w = sub.add_parser("web", help="聊天页面 / 工作台（浏览器）")
     w.add_argument("--port", type=int, default=8765)
     w.add_argument("--open", choices=["chat", "workbench", "none"], default="chat", help="启动后打开哪个页面")

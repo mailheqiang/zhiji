@@ -124,7 +124,7 @@ cd zhiji
 cd zhiji
 git pull
 ```
-你的配置（`config.toml`）、密钥（`secrets/`）、索引和聊天记录（`data/`）都不受 git 管理，更新永远不会覆盖它们。每个版本的变化见 [CHANGELOG.md](CHANGELOG.md)。
+你的配置（`config.toml`）、密钥（`secrets/`）、索引（`data/`）都不受 git 管理；个人记录（对话记录、决策偏好）存在你的知识库里（演示模式下存在 `data/demo/`）。更新永远不会覆盖它们。每个版本的变化见 [CHANGELOG.md](CHANGELOG.md)。
 
 ### 进阶：把自己的配置和资料放进单独的私有仓库
 
@@ -137,6 +137,19 @@ git pull
 ```
 在 `my-context/` 里运行：`ZHIJI_HOME="$PWD" uv run --project ../zhiji zhiji web`。
 这样公共代码和个人资料互不干扰：本项目更新时你自己决定何时 `git pull`，你的私有仓库也不会被影响。
+
+## 越用越懂你：个人记录
+
+你和 AI 聊过的每一次决定，都在透露你的习惯：买车偏实用还是偏好看、看重保值还是新鲜、信老牌子还是新品牌、偏保守还是偏激进。知己把这些当作**个人记录**保存下来：
+
+```
+个人记录/                      （在你的知识库里；还没有知识库时在演示环境 data/demo/ 里）
+├── 对话记录/                  ← 每段对话原文，一个 Markdown 文件
+└── 决策偏好.md                ← 从对话里提炼、经你确认的决策习惯，属于个人画像
+```
+
+- `uv run zhiji prefs`：本地模型从最近的对话里提炼偏好（不联网），你确认后写入。以后你问"买什么电脑"，它会参考你买车时表现出的偏好。
+- `uv run zhiji connect "你的知识库路径"`：接入自己的知识库，演示环境里的个人记录一起迁过去。也可以直接对 Claude Code 等 AI 助手说"我的笔记在 xxx，帮我接入"（见 [AGENTS.md](AGENTS.md)）。
 
 ## 支持的大模型
 
@@ -193,6 +206,7 @@ tags: [profile]
 - 每份报告末尾都有"隐私审计"，`data/audit.log` 记录每一次外发。
 - 聊天页面的"普通对话"只会把**普通对话模式下的消息**发给云端；同一对话里"个性化建议"和"问我的笔记"的内容（可能含有你的个人信息）永远不会被带上。
 - 保存的聊天记录带有 `zhiji-chat` 标签，即使放在笔记库里也不会被当作你的个人资料（避免 AI 把自己说过的建议当成关于你的事实）。
+- **个人记录存在哪**：和 AI 的全部对话、从中提炼的决策偏好，指定了自己的知识库时存在知识库的 `个人记录/`；还在用演示数据时存在演示环境 `data/demo/个人记录/`。
 - **不要在问题里写隐私**：问"我想做副业，有什么建议？"，你的情况交给本地去补充。
 - `config.toml`（含 API key）和 `data/`（索引、报告）都已被 `.gitignore` 排除。
 
@@ -210,6 +224,9 @@ uv run zhiji ask --offline "问题"   # 离线模式
 uv run zhiji chat             # 交互模式（终端）
 uv run zhiji web              # 聊天页面（浏览器）
 uv run zhiji workbench        # 工作台（独立窗口；加 --browser 在浏览器标签页中打开）
+uv run zhiji connect "路径"   # 接入自己的知识库，迁移个人记录
+uv run zhiji prefs            # 从对话记录里提炼决策偏好
+uv run zhiji chats where      # 个人记录在哪
 ```
 
 ---

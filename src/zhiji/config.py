@@ -150,6 +150,7 @@ def load_config(path: Path | None = None) -> Config:
     if path is None and not CONFIG_FILE.exists() and not _env("CONFIG") and DEMO_CONFIG.exists():
         path, demo = DEMO_CONFIG, True            # no personal config yet -> bundled demo, zero setup
     path = path or CONFIG_FILE
+    demo = demo or Path(path).resolve() == DEMO_CONFIG.resolve()
     if not path.exists():
         raise ConfigError(f"找不到配置文件 {path}。请先运行安装脚本，或执行：uv run zhiji setup")
     try:

@@ -159,8 +159,9 @@ class App:
     # -- state
     @property
     def chat_dir(self) -> Path:
+        from .chatlog import default_chat_dir
         d = self.state.get("chat_dir")
-        return Path(d) if d else self.cfg.data_dir / "对话记录"     # default: works without any setup
+        return Path(d) if d else default_chat_dir(self.cfg)   # own knowledge base, or the demo environment
 
     def set_chat_dir(self, raw: str) -> Path:
         p = Path(os.path.expanduser(raw.strip())).resolve()

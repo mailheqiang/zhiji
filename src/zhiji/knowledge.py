@@ -25,8 +25,22 @@ def _norm(v: list[float]) -> float:
     return math.sqrt(sum(x * x for x in v)) or 1e-9
 
 
+def _extra_roots(cfg: Config) -> list[Path]:
+    """Personal records live outside the vault in demo mode; their 决策偏好.md is part of the profile."""
+    from .records import records_root
+    root = records_root(cfg)
+    inside = cfg.vault_path.resolve() in root.resolve().parents
+    return [] if inside or not root.is_dir() else [root]
+
+
 def build_index(cfg: Config, embedder: Embedder) -> dict:
     notes, private = scan_vault(cfg.vault_path, cfg.vault)
+    for root in _extra_roots(cfg):
+        extra, extra_private = scan_vault(root, cfg.vault)
+        for n in extra:
+            n.rel = f"个人记录/{n.rel}"
+        notes += extra
+        private += extra_private
     chunks = [c for n in notes for c in chunk_note(n)]
     t0 = time.time()
     vecs = embedder.embed([f"{c['heading']}\n{c['text']}" for c in chunks]) if chunks else []
@@ -53,7 +67,8 @@ def index_is_stale(cfg: Config) -> bool:
     f = index_file(cfg)
     if not f.exists():
         return True
-    newest = max((p.stat().st_mtime for p in cfg.vault_path.rglob("*.md")), default=0)
+    paths = [p for root in [cfg.vault_path, *_extra_roots(cfg)] for p in root.rglob("*.md")]
+    newest = max((p.stat().st_mtime for p in paths), default=0)
     return newest > f.stat().st_mtime
 
 

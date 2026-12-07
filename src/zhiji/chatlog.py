@@ -38,9 +38,14 @@ def make_title(text: str, limit: int = 24) -> str:
     return (t[:limit].rstrip() + "…") if len(t) > limit else (t or "新对话")
 
 
-def resolve_chat_dir(cfg) -> Path:
-    """Folder for conversations and reports: the one chosen on the chat page (data/web.json),
-    otherwise <data_dir>/对话记录 so everything works without any setup."""
+def default_chat_dir(cfg) -> Path:
+    """Where conversations go when the user has not chosen a folder: the 对话记录 folder of the
+    personal records - in the user's own knowledge base, or in the demo environment."""
+    from .records import CHATS_FOLDER, records_root
+    return records_root(cfg) / CHATS_FOLDER
+
+
+def chosen_chat_dir(cfg) -> Path | None:
     state = cfg.data_dir / "web.json"
     if state.exists():
         try:
@@ -49,7 +54,46 @@ def resolve_chat_dir(cfg) -> Path:
                 return Path(chosen)
         except (OSError, ValueError):
             pass
-    return cfg.data_dir / "对话记录"
+    return None
+
+
+def resolve_chat_dir(cfg) -> Path:
+    """The folder chosen on the chat page wins; otherwise the default above."""
+    return chosen_chat_dir(cfg) or default_chat_dir(cfg)
+
+
+def migrate_chats(src: Path, dst: Path) -> dict:
+    """Move all conversations and reports from one chat folder to another (e.g. from the demo
+    environment into the user's knowledge base). Nothing is overwritten: name clashes get a suffix."""
+    import shutil
+    moved = {"conversations": 0, "reports": 0, "skipped": 0}
+    if not src.is_dir() or src.resolve() == dst.resolve():
+        return moved
+    s, d = ChatStore(src), ChatStore(dst)
+    for conv in s.list():
+        data = s.load(conv["id"])
+        if (d.meta_dir / f"{data['id']}.json").exists():
+            moved["skipped"] += 1
+            continue
+        md_src = src / data["md_file"]
+        name, n = data["md_file"], 2
+        while (dst / name).exists():
+            name, n = f"{Path(data['md_file']).stem} ({n}).md", n + 1
+        data["md_file"] = name
+        d.save(data)                                   # writes json + regenerates markdown in dst
+        md_src.unlink(missing_ok=True)
+        (s.meta_dir / f"{data['id']}.json").unlink()
+        moved["conversations"] += 1
+    if s.report_dir.is_dir():
+        d.report_dir.mkdir(parents=True, exist_ok=True)
+        for f in s.report_dir.glob("*.md"):
+            target = d.report_dir / f.name
+            if target.exists():
+                moved["skipped"] += 1
+                continue
+            shutil.move(str(f), str(target))
+            moved["reports"] += 1
+    return moved
 
 
 class ChatStore:
