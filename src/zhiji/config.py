@@ -145,8 +145,16 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+def demo_forced() -> bool:
+    """ZHIJI_DEMO=1 (or `zhiji --demo ...`): run on the bundled demo data only, even when a personal
+    config exists -- for showing the tool to other people without showing your own notes."""
+    return str(_env("DEMO", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
 def load_config(path: Path | None = None) -> Config:
     demo = False
+    if path is None and demo_forced():
+        path, demo = DEMO_CONFIG, True            # forced demo: personal config.toml is not even read
     if path is None and not CONFIG_FILE.exists() and not _env("CONFIG") and DEMO_CONFIG.exists():
         path, demo = DEMO_CONFIG, True            # no personal config yet -> bundled demo, zero setup
     path = path or CONFIG_FILE
@@ -157,7 +165,12 @@ def load_config(path: Path | None = None) -> Config:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"config.toml 格式错误：{e}") from None
-    raw = _merge(raw, _machine_overrides())
+    over = _machine_overrides()
+    if demo:
+        # In the demo only this computer's local-model choice applies (e.g. a smaller model on 8GB);
+        # never a vault path, data folder or cloud key from the per-machine file.
+        over = {"local": over["local"]} if isinstance(over.get("local"), dict) else {}
+    raw = _merge(raw, over)
 
     cloud = _section(raw, "cloud", CloudConfig)
     if cloud.preset not in PRESETS:

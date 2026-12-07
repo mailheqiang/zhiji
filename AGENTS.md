@@ -52,6 +52,7 @@ uv run zhiji connect "<路径>"    # 接入自己的知识库并迁移个人记�
 uv run zhiji prefs               # 提炼决策偏好
 uv run zhiji chats where         # 对话记录和决策偏好在哪
 uv run zhiji setup               # 配置云端模型、API key、知识库
+uv run zhiji --demo web          # 只用演示数据（用户要给别人演示、不想露出自己的笔记时）
 ```
 
 ## 修改本项目代码时

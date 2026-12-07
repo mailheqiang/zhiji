@@ -317,11 +317,31 @@ h2 .red { color: var(--seal); }
 .s-end .tag { margin-top: 40px; font: 400 42px var(--font-display); color: var(--soft); }
 
 /* ===========================================
-   PROGRESS (outside the stage, quiet)
+   SLIDE 2 · 目录 (click any entry to jump)
    =========================================== */
-.progress { display: flex; gap: 10px; }
-.progress i { width: 10px; height: 10px; border-radius: 50%; background: rgba(31,28,24,.18); transition: background .3s, transform .3s; }
-.progress i.on { background: var(--seal); transform: scale(1.3); }
+.toc { margin-top: 60px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 90px; }
+.toc a { display: grid; grid-template-columns: 96px 1fr; align-items: center; padding: 16px 22px; border-radius: 14px; color: inherit; text-decoration: none; cursor: pointer; border: 1.5px solid transparent; transition: background .25s, border-color .25s; }
+.toc a:hover { background: var(--seal-tint); border-color: rgba(194,59,34,.25); }
+.toc .no { grid-row: span 2; width: 70px; height: 70px; border: 3px solid var(--seal); border-radius: 10px; display: grid; place-items: center; font: 400 40px var(--font-seal); color: var(--seal); transform: rotate(-4deg); }
+.toc .t { font: 900 46px/1.2 var(--font-display); letter-spacing: 2px; }
+.toc .s { font: 400 26px var(--font-body); color: var(--soft); margin-top: 4px; }
+
+/* ===========================================
+   CONTROLS (outside the stage): ‹  page dots  ›  目录
+   Fade out after 2.5 s without mouse movement, so they stay out of recordings.
+   =========================================== */
+.deck-controls { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 999px; background: rgba(251,248,241,.82); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(31,28,24,.08); transition: opacity .5s ease; }
+body.idle .deck-controls { opacity: 0; pointer-events: none; }
+body.idle { cursor: none; }
+.nav-btn { height: 40px; min-width: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper-hi); color: var(--ink); font: 500 18px var(--font-body); cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.nav-btn:hover { border-color: var(--seal); color: var(--seal); }
+.nav-btn:disabled { opacity: .35; cursor: default; border-color: var(--line); color: var(--ink); }
+.nav-btn.arrow { font-size: 24px; line-height: 1; padding: 0; width: 40px; }
+.progress { display: flex; gap: 4px; }
+.progress button { width: 22px; height: 22px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.progress button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: rgba(31,28,24,.18); transition: background .3s, transform .3s; }
+.progress button:hover::before { background: rgba(194,59,34,.5); }
+.progress button.on::before { background: var(--seal); transform: scale(1.3); }
 
 /* ===========================================
    INLINE EDITING (hover top-left corner, or press E)
@@ -354,7 +374,28 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
         <div class="foot reveal d3"><span>github.com/mailheqiang/zhiji</span><span>壹</span></div>
     </section>
 
-    <!-- ========== 2 · 问题 ==========
+    <!-- ========== 2 · 目录 ==========
+         口播：今天分八个部分讲，五分钟左右。点任意一条可以直接跳过去。 -->
+    <section class="slide s-toc" data-title="目录">
+        <div class="rule"></div><div class="vlabel">目录</div>
+        <div class="content">
+            <div class="eyebrow reveal">五分钟看懂知己</div>
+            <h2 class="reveal d1">目录</h2>
+            <nav class="toc">
+                <a class="reveal d2" data-go="3"><span class="no">叁</span><span class="t">AI 不认识你</span><span class="s">为什么需要知己</span></a>
+                <a class="reveal d2" data-go="7"><span class="no">柒</span><span class="t">一句话接入</span><span class="s">换成你自己的笔记</span></a>
+                <a class="reveal d3" data-go="4"><span class="no">肆</span><span class="t">三步，一个原则</span><span class="s">它是怎么做到的</span></a>
+                <a class="reveal d3" data-go="8"><span class="no">捌</span><span class="t">越用越懂你</span><span class="s">个人记录和决策偏好</span></a>
+                <a class="reveal d4" data-go="5"><span class="no">伍</span><span class="t">三个库</span><span class="s">三样东西，各管各的</span></a>
+                <a class="reveal d4" data-go="9"><span class="no">玖</span><span class="t">三条底线</span><span class="s">你的资料，你说了算</span></a>
+                <a class="reveal d5" data-go="6"><span class="no">陆</span><span class="t">五分钟上手</span><span class="s">不需要任何 key</span></a>
+                <a class="reveal d5" data-go="10"><span class="no">拾</span><span class="t">下载就能体验</span><span class="s">开源 · 免费</span></a>
+            </nav>
+        </div>
+        <div class="folio">贰</div>
+    </section>
+
+    <!-- ========== 3 · 问题 ==========
          口播：问 AI「我想做副业」，它会给你一长串通用答案。不是它不聪明，是它根本不认识你。 -->
     <section class="slide" data-title="问题">
         <div class="rule"></div><div class="vlabel">问题</div>
@@ -370,10 +411,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
             </div>
             <div class="why reveal d4">因为它不知道你是谁、<b>会什么</b>、<b>什么时候有空</b>。</div>
         </div>
-        <div class="folio">贰</div>
+        <div class="folio">叁</div>
     </section>
 
-    <!-- ========== 3 · 怎么做到 ==========
+    <!-- ========== 4 · 怎么做到 ==========
          口播：知己把活分成三步。云端大模型只看到问题，负责想得广；你电脑上的小模型读你的笔记，负责懂你；最后排好序，告诉你为什么适合你。 -->
     <section class="slide" data-title="怎么做到">
         <div class="rule"></div><div class="vlabel">原理</div>
@@ -387,10 +428,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
             </div>
             <div class="only reveal d5">只有问题离开电脑</div>
         </div>
-        <div class="folio">叁</div>
+        <div class="folio">肆</div>
     </section>
 
-    <!-- ========== 4 · 三个库 ==========
+    <!-- ========== 5 · 三个库 ==========
          口播：用起来涉及三样东西。公共库谁都能下载，里面有代码和一份演示数据「模拟人生」；你的知识库放你的笔记和个人记录，只在你手里；如果你有好几台电脑，还可以建一个私有实例，记下访问方式和原则。 -->
     <section class="slide" data-title="三个库">
         <div class="rule"></div><div class="vlabel">结构</div>
@@ -403,10 +444,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
                 <div class="repo optional reveal d4"><span class="stamp">可选</span><h3>私有<br>实例</h3><div class="who">多台电脑时用</div><ul><li>访问方式</li><li>访问原则</li></ul></div>
             </div>
         </div>
-        <div class="folio">肆</div>
+        <div class="folio">伍</div>
     </section>
 
-    <!-- ========== 5 · 五分钟上手 ==========
+    <!-- ========== 6 · 五分钟上手 ==========
          口播：上手只要三步：下载，双击安装——第一个问题直接回车，用演示数据；然后打开聊天页面或者工作台，就能开始问了。 -->
     <section class="slide" data-title="五分钟上手">
         <div class="rule"></div><div class="vlabel">上手</div>
@@ -420,10 +461,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
             </div>
             <div class="note reveal d5">本地模型由免费的 Ollama 运行，安装脚本会提示你下载。</div>
         </div>
-        <div class="folio">伍</div>
+        <div class="folio">陆</div>
     </section>
 
-    <!-- ========== 6 · 接入自己的知识库 ==========
+    <!-- ========== 7 · 接入自己的知识库 ==========
          口播：体验完想用自己的笔记？一条命令就行；或者直接跟 AI 助手说一句「我的笔记在哪，帮我接入」。之前的对话和偏好会一起迁过去。 -->
     <section class="slide" data-title="接入知识库">
         <div class="rule"></div><div class="vlabel">接入</div>
@@ -437,10 +478,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
             </div>
             <div class="result reveal d4"><i>→</i>演示期间的对话和偏好，<i>自动迁移</i>到你的知识库</div>
         </div>
-        <div class="folio">陆</div>
+        <div class="folio">柒</div>
     </section>
 
-    <!-- ========== 7 · 越用越懂你 ==========
+    <!-- ========== 8 · 越用越懂你 ==========
          口播：最有意思的是，它越用越懂你。你买车时说过实用、保值、稳妥最重要，它会提炼成你的决策偏好，经你确认；下次你问买什么电脑，它就会参考。 -->
     <section class="slide" data-title="越用越懂你">
         <div class="rule"></div><div class="vlabel">个人记录</div>
@@ -455,10 +496,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
                 <div class="node future reveal d4"><div class="k">下一次决定</div><h3>买电脑</h3><p>参考你一贯的选择习惯</p></div>
             </div>
         </div>
-        <div class="folio">柒</div>
+        <div class="folio">捌</div>
     </section>
 
-    <!-- ========== 8 · 隐私 ==========
+    <!-- ========== 9 · 隐私 ==========
          口播：隐私上，它守三条：只有问题离开电脑；标了私密的笔记永远不读；每次往外发了什么，都有记录可查。 -->
     <section class="slide" data-title="隐私">
         <div class="rule"></div><div class="vlabel">隐私</div>
@@ -471,10 +512,10 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
                 <div class="vow reveal d4"><div class="mark">录</div><div><h3>每次外发都有记录</h3><p>发了什么、发给谁，随时可查</p></div></div>
             </div>
         </div>
-        <div class="folio">捌</div>
+        <div class="folio">玖</div>
     </section>
 
-    <!-- ========== 9 · 结尾 ==========
+    <!-- ========== 10 · 结尾 ==========
          口播：项目完全开源，地址在屏幕上。下载就能体验，欢迎试试，有问题随时提。 -->
     <section class="slide s-end" data-title="结尾">
         <div class="rule"></div>
@@ -484,18 +525,24 @@ body.editing [contenteditable="true"] { outline: 2px dashed rgba(194,59,34,.45);
             <div class="url reveal d1">github.com/mailheqiang/zhiji</div>
             <div class="tag reveal d2">开源 · 免费 · 资料不出电脑</div>
         </div>
-        <div class="folio">玖</div>
+        <div class="folio">拾</div>
     </section>
 
 </main>
 </div>
 
-<nav class="deck-controls" aria-label="页码"><div class="progress" id="progress"></div></nav>
+<nav class="deck-controls" aria-label="翻页">
+    <button class="nav-btn arrow" id="prevBtn" title="上一页（←）" aria-label="上一页">‹</button>
+    <div class="progress" id="progress"></div>
+    <button class="nav-btn arrow" id="nextBtn" title="下一页（→）" aria-label="下一页">›</button>
+    <button class="nav-btn" id="tocBtn" title="目录" aria-label="目录">目录</button>
+</nav>
 
 <script>
 /* ===========================================
    SLIDE PRESENTATION CONTROLLER
-   Keyboard (← → Space PageUp/PageDown Home End), touch swipe, mouse wheel,
+   Buttons (‹ › page dots 目录), keyboard (← → Space PageUp/PageDown Home End),
+   touch swipe, mouse wheel,
    URL hash (#3 = slide 3), fixed-stage scaling.
    =========================================== */
 class SlidePresentation {
@@ -504,6 +551,8 @@ class SlidePresentation {
         this.stage = document.getElementById('deckStage');
         this.current = 0;
         this.buildProgress();
+        this.setupButtons();
+        this.setupIdleHide();
         this.setupStageScale();
         this.setupKeyboardNav();
         this.setupTouchNav();
@@ -526,11 +575,37 @@ class SlidePresentation {
     buildProgress() {
         const box = document.getElementById('progress');
         this.dots = this.slides.map((s, i) => {
-            const d = document.createElement('i');
+            const d = document.createElement('button');
             d.title = `${i + 1} · ${s.dataset.title || ''}`;
+            d.setAttribute('aria-label', d.title);
+            d.addEventListener('click', () => this.show(i));
             box.appendChild(d);
             return d;
         });
+    }
+    setupButtons() {
+        // Buttons blur after a click so Space / arrow keys keep turning pages instead of re-pressing the button.
+        const on = (id, fn) => document.getElementById(id).addEventListener('click', (e) => { fn(); e.currentTarget.blur(); });
+        this.prevBtn = document.getElementById('prevBtn');
+        this.nextBtn = document.getElementById('nextBtn');
+        on('prevBtn', () => this.show(this.current - 1));
+        on('nextBtn', () => this.show(this.current + 1));
+        on('tocBtn', () => this.show(Math.max(0, this.slides.findIndex((s) => s.classList.contains('s-toc')))));
+        // 目录 entries: data-go = page number (ignored while editing text)
+        document.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', () => {
+            if (!document.body.classList.contains('editing')) this.show(parseInt(a.dataset.go, 10) - 1);
+        }));
+    }
+    setupIdleHide() {
+        let timer = null;
+        const wake = () => {
+            document.body.classList.remove('idle');
+            clearTimeout(timer);
+            timer = setTimeout(() => document.body.classList.add('idle'), 2500);
+        };
+        addEventListener('mousemove', wake);
+        addEventListener('touchstart', wake, { passive: true });
+        wake();
     }
     setupKeyboardNav() {
         addEventListener('keydown', (e) => {
@@ -569,6 +644,8 @@ class SlidePresentation {
             if (on) requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('visible')));
         });
         this.dots.forEach((d, k) => d.classList.toggle('on', k === this.current));
+        this.prevBtn.disabled = this.current === 0;
+        this.nextBtn.disabled = this.current === this.slides.length - 1;
         history.replaceState(null, '', `#${this.current + 1}`);
     }
 }
@@ -581,7 +658,7 @@ const deck = new SlidePresentation();
    =========================================== */
 const editor = {
     isActive: false,
-    key: 'zhiji-slides-edits',
+    key: 'zhiji-slides-edits-v2',
     targets() { return document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li, .slide .eyebrow, .slide .sub, .slide .bubble, .slide .say, .slide .why, .slide .only, .slide .note, .slide .tag, .slide .url, .slide .chips span'); },
     toggleEditMode() {
         this.isActive = !this.isActive;

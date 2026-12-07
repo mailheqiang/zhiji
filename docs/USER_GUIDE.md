@@ -157,6 +157,13 @@ macOS 双击 `chat.command`；Windows 双击 `chat.bat`；命令行 `./chat.sh` 
 - 左下角：打开保存文件夹、更换文件夹、重新索引笔记。
 - 处理中会实时显示进度（正在做第几步）。同一个对话要等上一条回答完才能发下一条。
 
+### 4.4 给别人演示（不露出自己的笔记）
+双击 `demo.command`（Windows：`demo.bat`），或在终端运行 `uv run zhiji --demo web`：
+- 只读自带的演示数据「模拟人生」，**不读你的 `config.toml`、笔记和个人记录**，也不调用云端（不花钱、不需要 key）；
+- 页面顶部会标明"演示模式"；演示中产生的对话存在 `data/demo/个人记录/`，和你自己的分开；
+- 使用单独的端口（8775），可以和你自己的聊天页面同时开着。
+- 任何命令前加 `--demo` 都可以，例如 `uv run zhiji --demo doctor`；也可以设置环境变量 `ZHIJI_DEMO=1`。
+
 ## 4.5 工作台（独立窗口）
 
 macOS 双击 `workbench.command`；Windows 双击 `workbench.bat`；命令行 `./workbench.sh` 或 `uv run zhiji workbench`。

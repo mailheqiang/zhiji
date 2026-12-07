@@ -45,6 +45,8 @@
 > 需要 [Ollama](https://ollama.com/download) 来运行本地模型，安装脚本会提示并帮你下载模型（约 6GB）。
 > 想换成自己的笔记：运行 `uv run zhiji setup`，演示数据不受影响。可以试着问的问题见 [`demo/README.md`](demo/README.md)。
 
+**给别人演示**：已经接入了自己的笔记，又想给别人演示、不想露出自己的内容？双击 `demo.command`（Windows：`demo.bat`），或运行 `uv run zhiji --demo web`。这样只用演示数据，不读你的配置和笔记，也不调用云端；演示中的对话存在 `data/demo/` 里，和你自己的记录分开。
+
 ## 快速开始（3 步）
 
 ### 1. 下载项目
@@ -227,6 +229,7 @@ uv run zhiji workbench        # 工作台（独立窗口；加 --browser 在浏�
 uv run zhiji connect "路径"   # 接入自己的知识库，迁移个人记录
 uv run zhiji prefs            # 从对话记录里提炼决策偏好
 uv run zhiji chats where      # 个人记录在哪
+uv run zhiji --demo web       # 只用演示数据（给别人演示；任何命令前加 --demo 都可以）
 ```
 
 ---

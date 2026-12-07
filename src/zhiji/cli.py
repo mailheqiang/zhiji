@@ -385,6 +385,8 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="zhiji", description="知己 Zhiji")
     ap.add_argument("--version", action="version", version=f"zhiji {__version__}")
+    ap.add_argument("--demo", action="store_true",
+                    help="只用自带的演示数据「模拟人生」，不读你的配置和笔记（给别人演示时用），例如 zhiji --demo web")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup", help="配置向导：大模型 + key + 笔记文件夹").set_defaults(fn=cmd_setup)
     sub.add_parser("install-models", help="检查并下载本地模型").set_defaults(fn=cmd_install_models)
@@ -423,6 +425,8 @@ def main() -> None:
     wb.add_argument("--browser", action="store_true", help="在普通浏览器标签页中打开，而不是独立窗口")
     wb.set_defaults(fn=cmd_workbench)
     args = ap.parse_args()
+    if args.demo:
+        os.environ["ZHIJI_DEMO"] = "1"
     try:
         sys.exit(args.fn(args))
     except ConfigError as e:

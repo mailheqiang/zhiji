@@ -115,3 +115,21 @@ def test_demo_mode_without_config(tmp_path, monkeypatch):
     assert sum(n.is_profile for n in notes) == 5 and len(private) == 1
     (tmp_path / "config.toml").write_text('[cloud]\npreset = "none"\n[vault]\npath = "v"\n', encoding="utf-8")
     assert not c.load_config().demo                                       # a real config wins
+
+
+def test_forced_demo_ignores_personal_config(tmp_path, monkeypatch):
+    """ZHIJI_DEMO=1 (zhiji --demo): show the demo to others without touching the owner's notes."""
+    import zhiji.config as c
+    (tmp_path / "config.toml").write_text('[cloud]\npreset = "none"\n[vault]\npath = "/my/private/notes"\n', encoding="utf-8")
+    machine = tmp_path / "machine.toml"
+    machine.write_text(f'data_dir = "{tmp_path / "mine"}"\n[vault]\npath = "/my/other/notes"\n[local]\nchat_model = "qwen3:4b"\n', encoding="utf-8")
+    monkeypatch.setattr(c, "CONFIG_FILE", tmp_path / "config.toml")
+    monkeypatch.setattr(c, "ROOT", tmp_path)
+    monkeypatch.setattr(c, "MACHINE_FILE", machine)
+    assert not c.load_config().demo                                       # normally: the personal config
+    monkeypatch.setenv("ZHIJI_DEMO", "1")
+    cfg = c.load_config()
+    assert cfg.demo and cfg.cloud.type == "none"
+    assert cfg.vault_path == c.PKG_ROOT / "demo" / "模拟人生"              # not the config, not the machine file
+    assert cfg.data_dir == tmp_path / "data" / "demo"                     # demo data kept apart from mine
+    assert cfg.local.chat_model == "qwen3:4b"                             # this computer's model choice still applies
