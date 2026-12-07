@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="zhiji-token" content="__ZHIJI_TOKEN__">
+<title>知己 · 工作台</title>
+<style>
+  /* Roles, not raw hex (light / dark selected separately; dark is not an automatic flip). */
+  :root {
+    color-scheme: light;
+    --page: #ebebe8; --surface: #fcfcfb; --surface-2: #f4f4f1; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --hair: #e1e0d9; --ring: rgba(11,11,11,.10); --seg: #e6e5e0; --seg-on: #ffffff;
+    --dot-on: #0b0b0b; --dot-off: #d9d8d2; --pill: #0b0b0b; --pill-ink: #ffffff; --shadow: 0 10px 40px rgba(20,20,15,.10);
+    --good: #0ca30c; --warning: #fab219; --critical: #d03b3b; --good-ink: #006300;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #222220; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --hair: #2c2c2a; --ring: rgba(255,255,255,.10); --seg: #222220; --seg-on: #383835;
+    --dot-on: #f0efec; --dot-off: #383835; --pill: #f0efec; --pill-ink: #0b0b0b; --shadow: 0 10px 40px rgba(0,0,0,.45);
+    --good-ink: #0ca30c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--page); color: var(--ink); display: flex; flex-direction: column;
+         font: 15px/1.6 system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* ---------- top bar ---------- */
+  #top { height: 68px; flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 0 22px; }
+  .brand { font-weight: 700; font-size: 19px; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .live { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .live.ok i { background: var(--good); } .live.bad i { background: var(--critical); }
+  .seg { display: inline-flex; gap: 2px; background: var(--seg); padding: 4px; border-radius: 999px; }
+  .seg button { border: none; background: none; padding: 6px 14px; border-radius: 999px; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+  .seg button.on { background: var(--seg-on); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+  .seg.small button { padding: 4px 12px; font-size: 13px; }
+  .spacer { flex: 1; }
+  .pill { border: none; background: var(--pill); color: var(--pill-ink); border-radius: 999px; padding: 9px 18px; font-weight: 650; font-size: 14px; white-space: nowrap; }
+  .pill.ghost { background: var(--seg); color: var(--ink); text-decoration: none; font-weight: 550; }
+  .pill:disabled { opacity: .5; cursor: default; }
+
+  /* ---------- layout ---------- */
+  #body { flex: 1; display: flex; min-height: 0; }
+  #nav { width: 236px; flex-shrink: 0; overflow-y: auto; padding: 8px 14px 24px 22px; }
+  .group { font-size: 12.5px; font-weight: 650; color: var(--muted); margin: 18px 0 6px 10px; letter-spacing: .5px; }
+  .item { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: none; text-align: left;
+          padding: 8px 10px; border-radius: 10px; font-size: 15px; font-weight: 550; color: var(--ink); }
+  .item svg { width: 18px; height: 18px; flex-shrink: 0; stroke: var(--ink-2); }
+  .item:hover { background: var(--seg); }
+  .item.on { background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  #stage { flex: 1; min-width: 0; padding: 6px 22px 22px 6px; display: flex; }
+  .panel { flex: 1; min-width: 0; background: var(--surface); border-radius: 28px; box-shadow: var(--shadow), 0 0 0 1px var(--ring);
+           display: flex; flex-direction: column; overflow: hidden; }
+  .phead { padding: 24px 30px 10px; }
+  .trow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .trow h1 { margin: 0; font-size: 24px; font-weight: 750; }
+  .tag { background: var(--surface-2); border-radius: 8px; padding: 2px 9px; font: 600 13px ui-monospace, Menlo, monospace; color: var(--ink-2); }
+  .ppath { margin-left: auto; font: 13px ui-monospace, Menlo, monospace; color: var(--muted); white-space: nowrap; }
+  .desc { margin: 6px 0 10px; color: var(--ink-2); font-size: 14.5px; }
+  .pbody { flex: 1; overflow-y: auto; padding: 8px 30px 30px; min-height: 0; }
+  .pbody.flush { padding: 0; overflow: hidden; }
+
+  /* ---------- building blocks ---------- */
+  .card { background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 1px var(--ring), 0 6px 24px rgba(0,0,0,.05); padding: 22px 26px; }
+  .well { background: var(--surface-2); border-radius: 18px; padding: 18px 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--surface-2); border-radius: 16px; padding: 14px 16px; }
+  .kpi .l { font-size: 13px; color: var(--ink-2); }
+  .kpi .v { font-size: 28px; font-weight: 650; line-height: 1.25; margin-top: 2px; }
+  .kpi .s { font-size: 12px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: minmax(320px, 1.05fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
+  .eyebrow { font-size: 14px; color: var(--ink-2); }
+  .big { font-size: 34px; font-weight: 800; line-height: 1.2; margin: 2px 0 18px; }
+  .dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px 0; justify-items: center; }
+  .dots .wd { font-size: 11.5px; color: var(--muted); }
+  .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--dot-off); border: 0; padding: 0; position: relative; }
+  .dot::before { content: ""; position: absolute; inset: -8px; }                 /* hit target bigger than the mark */
+  .dot.on { background: var(--dot-on); }
+  .dot.today { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-2); }
+  .dot:hover, .dot:focus-visible { outline: none; transform: scale(1.12); }
+  .dotsep { border: 0; border-top: 2px dotted var(--hair); margin: 22px 0 8px; }
+  .kv { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; font-size: 15.5px; }
+  .kv b { font-weight: 650; } .kv span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; }
+  .status i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; color: #fff; }
+  .status.ok i { background: var(--good); } .status.warn i { background: var(--warning); color: #0b0b0b; } .status.fail i { background: var(--critical); }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { border: 1px solid var(--hair); background: var(--surface); border-radius: 999px; padding: 7px 16px; font-size: 14px; font-weight: 550; }
+  .btn:hover { border-color: var(--ink-2); }
+  .btn.dark { background: var(--pill); color: var(--pill-ink); border-color: var(--pill); }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.t th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12.5px; padding: 8px 10px; border-bottom: 1px solid var(--hair); }
+  table.t td { padding: 10px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  table.t td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: var(--surface-2); }
+  .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+  .badge.ink { background: var(--ink); color: var(--surface); }
+  pre.raw { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font: 12.5px/1.55 ui-monospace, Menlo, monospace; margin: 8px 0 0; }
+  .split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; min-height: 100%; }
+  .split > *, .cols > *, .grid2 > * { min-width: 0; }
+  .md { overflow-wrap: anywhere; } .md-sub { color: var(--muted); padding-left: .6em; }
+  .list .row { padding: 10px 12px; border-radius: 12px; cursor: pointer; border: 1px solid transparent; }
+  .list .row:hover { background: var(--surface-2); } .list .row.on { border-color: var(--hair); background: var(--surface-2); }
+  .list .row .q { font-weight: 600; font-size: 14px; } .list .row .m { font-size: 12px; color: var(--muted); }
+  .inputrow { display: flex; gap: 10px; }
+  .inputrow input { flex: 1; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 10px 18px; font: inherit; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+  @media (max-width: 1000px) { .cols, .split { grid-template-columns: 1fr; } }
+  .chunk { border-top: 1px solid var(--hair); padding: 10px 0; }
+  .chunk .src { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .chunk .txt { font-size: 13.5px; white-space: pre-wrap; margin-top: 4px; }
+  iframe#chat { border: 0; width: 100%; height: 100%; display: block; background: var(--surface); }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  #tip { position: fixed; pointer-events: none; z-index: 20; background: var(--ink); color: var(--surface); padding: 7px 10px;
+         border-radius: 8px; font-size: 12.5px; line-height: 1.45; display: none; white-space: pre; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  #tip strong { font-size: 14px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 30; }
+  .modal.show { display: flex; }
+  .modal .card { width: min(860px, 92vw); max-height: 86vh; overflow-y: auto; }
+  /* markdown */
+  .md h1, .md h2, .md h3, .md h4 { line-height: 1.35; margin: 1em 0 .45em; } .md h2 { font-size: 1.2em } .md h3 { font-size: 1.06em }
+  .md p { margin: .5em 0; } .md ul, .md ol { padding-left: 1.4em; } .md code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .md pre { background: var(--surface-2); padding: 12px; border-radius: 10px; overflow-x: auto; } .md pre code { background: none; }
+  .md blockquote { margin: .6em 0; padding: 2px 14px; border-left: 3px solid var(--hair); color: var(--ink-2); }
+  .md hr { border: 0; border-top: 1px solid var(--hair); } .md table { border-collapse: collapse; font-size: .93em; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--hair); padding: 5px 10px; text-align: left; } .md th { background: var(--surface-2); }
+  @media (max-width: 860px) { #nav { display: none; } #quickSeg { display: none; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand">知己 · 工作台 <span class="live" id="live"><i></i><span id="liveText">连接中…</span></span></div>
+  <div class="seg" id="themeSeg" role="group" aria-label="主题">
+    <button data-theme="light">☀ 亮色</button><button data-theme="dark">☾ 暗色</button>
+  </div>
+  <div class="seg" id="quickSeg" role="group" aria-label="快速切换">
+    <button data-page="overview">概览</button><button data-page="chat">聊天</button>
+    <button data-page="preview">AI 会看到什么</button><button data-page="audit">外发记录</button>
+  </div>
+  <div class="spacer"></div>
+  <a class="pill ghost" href="/" target="_blank" rel="noopener">在浏览器中打开聊天</a>
+  <button class="pill" id="reindexTop">⟳ 重新索引</button>
+</header>
+
+<div id="body">
+  <nav id="nav" aria-label="导航"></nav>
+  <main id="stage">
+    <section class="panel">
+      <div class="phead">
+        <div class="trow"><h1 id="pTitle"></h1><code class="tag" id="pTag"></code><span class="ppath" id="pPath"></span></div>
+        <p class="desc" id="pDesc"></p>
+        <div id="pTabs"></div>
+      </div>
+      <div class="pbody" id="pBody"></div>
+    </section>
+  </main>
+</div>
+
+<div id="tip" role="tooltip"></div>
+<div class="modal" id="modal"><div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+    <h3 id="mTitle" style="margin:0"></h3><button class="btn" id="mClose">关闭</button>
+  </div>
+  <div class="md" id="mBody"></div>
+</div></div>
+
+<script src="/static/md.js"></script>
+<script>
+"use strict";
+const TOKEN = document.querySelector('meta[name="zhiji-token"]').content;
+const $ = (id) => document.getElementById(id);
+const H = (tag, attrs = {}, ...kids) => {               // tiny DOM builder; text goes through textContent
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k === "html") e.innerHTML = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+};
+async function api(path, method = "GET", body) {
+  const res = await fetch(path, { method, headers: { "X-Zhiji-Token": TOKEN, "Content-Type": "application/json" },
+                                  body: body ? JSON.stringify(body) : undefined });
+  let data = {}; try { data = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+const fmtTime = (sec) => { const d = new Date(sec * 1000); const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const fmtSize = (b) => b < 1024 ? b + " B" : (b / 1024).toFixed(1) + " KB";
+const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
+const MODE = { hybrid: "个性化建议", offline: "问我的笔记", chat: "普通对话" };
+const KIND = { profile: "画像", normal: "普通", private: "私密", excluded: "不作为上下文" };
+
+// ------------------------------------------------------------------ icons (stroke, 24 grid)
+const ICON = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  report: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  pulse: '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+};
+const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+
+// ------------------------------------------------------------------ pages
+const NAV = [
+  ["总览", [["overview", "概览", "grid"]]],
+  ["对话", [["chat", "聊天", "chat"]]],
+  ["我的上下文", [["profile", "画像", "user"], ["notes", "全部笔记", "notes"], ["preview", "AI 会看到什么", "eye"]]],
+  ["结果", [["reports", "报告", "report"]]],
+  ["隐私", [["audit", "外发记录", "shield"]]],
+  ["系统", [["checks", "模型与连接", "pulse"], ["settings", "设置", "gear"]]],
+];
+const S = { info: null, page: "overview", tabs: {},
+            theme: new URLSearchParams(location.search).get("theme") || localStorage.getItem("zhiji-theme") || "light" };
+
+const PAGES = {
+  overview: { title: "概览", tag: "overview", path: () => S.info && S.info.vault,
+    desc: "你的个人上下文一览：有多少笔记会被使用、聊了多少、往云端发过多少次。", render: renderOverview },
+  chat: { title: "聊天", tag: "chat", path: () => S.info && S.info.chat_dir, flush: true,
+    desc: "", render: renderChat },
+  profile: { title: "画像", tag: "profile", path: () => S.info && S.info.vault,
+    desc: "带 profile 标签的笔记：每次提问都会被本地模型完整读取。写得越具体，建议越准。", render: renderProfile },
+  notes: { title: "全部笔记", tag: "vault", path: () => S.info && S.info.vault,
+    desc: "实心标签 = 会被使用；私密笔记只显示文件名，内容永不读取；聊天记录不作为个人上下文。", render: renderNotes },
+  preview: { title: "AI 会看到什么", tag: "preview", path: () => "只预览，不发送任何内容",
+    desc: "输入一个问题，看看云端会收到什么、本地模型会读到你的哪些笔记。", render: renderPreview },
+  reports: { title: "报告", tag: "reports", path: () => S.info && S.info.chat_dir ? S.info.chat_dir + "/报告" : "",
+    desc: "每次「个性化建议」的完整报告：推荐排序、对照、被排除的方案、隐私审计。", render: renderReports },
+  audit: { title: "外发记录", tag: "audit.log", path: () => "data/audit.log",
+    desc: "每一次处理都会记录：是否联网、发给了谁、发了什么。笔记内容从不出现在这里，因为它们从不外发。", render: renderAudit },
+  checks: { title: "模型与连接", tag: "doctor", path: () => "",
+    desc: "检查配置、笔记、本地模型、云端连接和索引。", render: renderChecks },
+  settings: { title: "设置", tag: "config.toml", path: () => "",
+    desc: "当前生效的配置（只读）。API key 只显示是否已设置。", render: renderSettings },
+};
+
+function buildNav() {
+  const nav = $("nav"); nav.innerHTML = "";
+  for (const [group, items] of NAV) {
+    nav.append(H("div", { class: "group", text: group }));
+    for (const [id, label, icon] of items) {
+      const b = H("button", { class: "item", "data-page": id, onclick: () => go(id) });
+      b.innerHTML = svg(icon); b.append(H("span", { text: label }));
+      nav.append(b);
+    }
+  }
+}
+
+function setPath(p) {                                   // keep the end of long paths: "…/examples/vault"
+  const el = $("pPath"); el.title = p;
+  el.textContent = p.length > 56 ? "…" + p.slice(-55) : p;
+}
+
+function setTabs(names, current, onPick) {
+  const box = $("pTabs"); box.innerHTML = "";
+  if (!names || !names.length) return;
+  const seg = H("div", { class: "seg small", role: "tablist" });
+  for (const [id, label] of names) {
+    seg.append(H("button", { class: id === current ? "on" : "", role: "tab", "aria-selected": id === current,
+                             text: label, onclick: () => onPick(id) }));
+  }
+  box.append(seg);
+}
+
+async function go(page) {
+  if (!PAGES[page]) page = "overview";
+  S.page = page; location.hash = "#/" + page;
+  const P = PAGES[page];
+  for (const b of document.querySelectorAll("[data-page]")) b.classList.toggle("on", b.dataset.page === page);
+  $("pTitle").textContent = P.title; $("pTag").textContent = P.tag;
+  setPath((P.path && P.path()) || "");
+  $("pDesc").textContent = P.desc; $("pDesc").style.display = P.desc ? "" : "none";
+  $("pTabs").innerHTML = "";
+  const body = $("pBody"); body.className = "pbody" + (P.flush ? " flush" : ""); body.innerHTML = "";
+  body.append(H("div", { class: "empty", text: "加载中…" }));
+  try { await P.render(body); } catch (e) { body.innerHTML = ""; body.append(H("div", { class: "empty", text: "出错了：" + e.message })); }
+}
+
+// ------------------------------------------------------------------ overview
+function tile(label, value, sub) {
+  return H("div", { class: "kpi" }, H("div", { class: "l", text: label }), H("div", { class: "v", text: value }),
+           sub ? H("div", { class: "s", text: sub }) : null);
+}
+function statusEl(kind, text) {
+  const sym = { ok: "✓", warn: "!", fail: "×" }[kind];
+  return H("span", { class: "status " + kind }, H("i", { "aria-hidden": "true", text: sym }), H("span", { text }));
+}
+async function renderOverview(body) {
+  const o = await api("/api/wb/overview");
+  body.innerHTML = "";
+  const n = o.notes;
+  body.append(H("div", { class: "kpis" },
+    tile("会被使用的笔记", n.profile + n.normal, `其中画像 ${n.profile} 篇`),
+    tile("私密笔记", n.private, "永不读取"),
+    tile("对话", o.conversations),
+    tile("报告", o.reports),
+    tile("累计发往云端", o.cloud_sends_total, o.last_cloud_send ? "最近 " + o.last_cloud_send.slice(5, 16).replace("T", " ") : "从未"),
+  ));
+  const grid = H("div", { class: "grid2" });
+  grid.append(activityCard(o.activity), statusCard(o));
+  body.append(grid);
+}
+
+function activityCard(a) {
+  const card = H("div", { class: "card" });
+  card.append(H("div", { class: "eyebrow", text: "使用记录" }), H("div", { class: "big", text: `最近 ${a.days.length} 天` }));
+  const dots = H("div", { class: "dots", role: "grid", "aria-label": "每日提问记录，实点表示当天有提问" });
+  WEEK.forEach((w) => dots.append(H("div", { class: "wd", text: w })));
+  for (let i = 0; i < a.days[0].weekday; i++) dots.append(H("div"));
+  const todayIso = a.days[a.days.length - 1].date;
+  for (const d of a.days) {
+    const on = d.questions > 0;
+    const label = `${d.date.slice(5).replace("-", "月")}日 周${WEEK[d.weekday]}`;
+    const tipText = `${d.questions} 个问题\n${label}${d.cloud ? `\n云端调用 ${d.cloud} 次` : ""}`;
+    dots.append(H("button", { class: "dot" + (on ? " on" : "") + (d.date === todayIso ? " today" : ""), "data-tip": tipText,
+                              "aria-label": `${label}：${d.questions} 个问题，云端调用 ${d.cloud} 次` }));
+  }
+  card.append(dots, H("hr", { class: "dotsep" }));
+  card.append(H("div", { class: "kv" }, H("b", { text: "有提问的天数" }), H("span", { text: a.active_days })),
+              H("div", { class: "kv" }, H("b", { text: "最长连续" }), H("span", { text: a.longest_streak + " 天" })),
+              H("div", { class: "kv" }, H("b", { text: "提问总数" }), H("span", { text: a.questions })),
+              H("div", { class: "kv" }, H("b", { text: "云端调用" }), H("span", { text: a.cloud_sends + " 次" })));
+  // table view (the same numbers without hovering)
+  const tbl = H("table", { class: "t", style: "display:none;margin-top:10px" },
+    H("thead", {}, H("tr", {}, H("th", { text: "日期" }), H("th", { text: "提问" }), H("th", { text: "云端调用" }))),
+    H("tbody", {}, a.days.slice().reverse().map((d) => H("tr", {}, H("td", { text: d.date }),
+      H("td", { class: "num", text: d.questions }), H("td", { class: "num", text: d.cloud })))));
+  const tg = H("button", { class: "btn", text: "查看明细表", onclick: () => {
+    const show = tbl.style.display === "none"; tbl.style.display = show ? "" : "none"; tg.textContent = show ? "收起明细表" : "查看明细表"; } });
+  card.append(H("div", { class: "btnrow" }, tg), tbl);
+  return card;
+}
+
+function statusCard(o) {
+  const i = S.info || {};
+  const card = H("div", { class: "card" }, H("div", { class: "eyebrow", text: "运行状态" }),
+                 H("div", { class: "big", style: "font-size:26px", text: i.error ? "需要处理" : "一切就绪" }));
+  const idx = o.index;
+  const rows = [
+    ["云端模型", i.cloud_remote ? statusEl("ok", i.cloud) : statusEl("warn", "未配置（由本地代替）")],
+    ["本地模型", i.error ? statusEl("fail", i.error) : statusEl("ok", i.local || "-")],
+    ["笔记索引", !idx.exists ? statusEl("warn", "还没有建立") : idx.stale ? statusEl("warn", "笔记有更新，需要重新索引") : statusEl("ok", `最新（${idx.chunks} 个片段）`)],
+    ["聊天文件夹", i.chat_dir ? statusEl("ok", "已设置") : statusEl("warn", "未选择")],
+  ];
+  for (const [k, v] of rows) card.append(H("div", { class: "kv", style: "gap:16px" }, H("b", { text: k }), v));
+  card.append(H("hr", { class: "dotsep" }), H("div", { class: "btnrow" },
+    H("button", { class: "btn dark", text: "去聊天", onclick: () => go("chat") }),
+    H("button", { class: "btn", text: "自检", onclick: () => go("checks") }),
+    H("button", { class: "btn", text: "AI 会看到什么", onclick: () => go("preview") })));
+  return card;
+}
+
+// ------------------------------------------------------------------ chat (embedded chat page)
+function renderChat(body) {
+  body.innerHTML = "";
+  body.append(H("iframe", { id: "chat", src: `/?embed=1&theme=${S.theme}`, title: "聊天" }));
+}
+
+// ------------------------------------------------------------------ profile
+async function renderProfile(body) {
+  const notes = (await api("/api/wb/notes")).filter((n) => n.kind === "profile");
+  body.innerHTML = "";
+  if (!notes.length) { body.append(H("div", { class: "empty", text: "还没有画像笔记。给描述你自己的笔记加上 tags: [profile]，然后点「重新索引」。" })); return; }
+  const cur = S.tabs.profile && notes.some((n) => n.path === S.tabs.profile) ? S.tabs.profile : notes[0].path;
+  setTabs(notes.map((n) => [n.path, n.path.replace(/\.md$/, "")]), cur, (id) => { S.tabs.profile = id; go("profile"); });
+  const r = await api("/api/wb/note?path=" + encodeURIComponent(cur));
+  const meta = notes.find((n) => n.path === cur);
+  body.append(H("div", { class: "card md", html: md(r.markdown) }),
+              H("p", { class: "muted small", text: `${cur} · ${fmtSize(meta.size)} · 修改于 ${fmtTime(meta.mtime)}` }));
+}
+
+// ------------------------------------------------------------------ notes
+async function renderNotes(body) {
+  const all = await api("/api/wb/notes");
+  const f = S.tabs.notes || "all";
+  const count = (k) => all.filter((n) => n.kind === k).length;
+  setTabs([["all", `全部 ${all.length}`], ["profile", `画像 ${count("profile")}`], ["normal", `普通 ${count("normal")}`],
+           ["private", `私密 ${count("private")}`], ["excluded", `不作为上下文 ${count("excluded")}`]], f,
+          (id) => { S.tabs.notes = id; go("notes"); });
+  const rows = all.filter((n) => f === "all" || n.kind === f);
+  body.innerHTML = "";
+  if (!rows.length) { body.append(H("div", { class: "empty", text: "没有笔记" })); return; }
+  const tb = H("tbody");
+  for (const n of rows) {
+    const used = n.kind === "profile" || n.kind === "normal";
+    const tr = H("tr", { class: n.kind === "private" ? "" : "click" },
+      H("td", {}, n.kind === "private" ? "🔒 " : "", n.path),
+      H("td", {}, H("span", { class: "badge" + (used ? " ink" : ""), text: KIND[n.kind] })),
+      H("td", { class: "num", text: fmtSize(n.size) }), H("td", { class: "num", text: fmtTime(n.mtime) }));
+    if (n.kind !== "private") tr.addEventListener("click", () => openNote(n.path));
+    else tr.title = "私密笔记：不显示内容，也不会被任何模型读取";
+    tb.append(tr);
+  }
+  body.append(H("table", { class: "t" },
+    H("thead", {}, H("tr", {}, H("th", { text: "笔记" }), H("th", { text: "类型" }), H("th", { text: "大小", style: "text-align:right" }),
+                                 H("th", { text: "修改时间", style: "text-align:right" }))), tb));
+}
+async function openNote(path) {
+  try { const r = await api("/api/wb/note?path=" + encodeURIComponent(path)); showModal(path, md(r.markdown)); }
+  catch (e) { alert(e.message); }
+}
+
+// ------------------------------------------------------------------ preview
+async function renderPreview(body) {
+  const mode = S.tabs.preview || "personal";
+  setTabs([["personal", "个性化建议"], ["notes", "问我的笔记"], ["chat", "普通对话"]], mode, (id) => { S.tabs.preview = id; go("preview"); });
+  body.innerHTML = "";
+  const input = H("input", { placeholder: "例如：我想做副业，有什么建议？", value: S.previewQ || "" });
+  const btn = H("button", { class: "pill", text: "预览" });
+  const out = H("div");
+  body.append(H("div", { class: "inputrow" }, input, btn), out);
+  const run = async () => {
+    S.previewQ = input.value.trim(); if (!S.previewQ) return;
+    btn.disabled = true; out.innerHTML = ""; out.append(H("div", { class: "empty", text: "检索中…" }));
+    try { renderPreviewResult(out, mode, await api("/api/wb/preview", "POST", { question: S.previewQ })); }
+    catch (e) { out.innerHTML = ""; out.append(H("div", { class: "empty", text: e.message })); }
+    btn.disabled = false;
+  };
+  btn.onclick = run; input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) run(); });
+  if (S.previewQ) run();
+}
+function renderPreviewResult(out, mode, r) {
+  out.innerHTML = "";
+  const cloud = H("div", { class: "well" }, H("div", { style: "font-weight:700;margin-bottom:6px", text: "☁️ 云端会收到" }));
+  const local = H("div", { class: "well" }, H("div", { style: "font-weight:700;margin-bottom:6px", text: "💻 本地模型会读到" }));
+  if (mode === "personal") {
+    cloud.append(H("div", { class: "small muted", text: r.cloud_label ? `发送给 ${r.cloud_label}，只有下面这些：` : "未配置云端：这一步也由本地模型完成，不联网。" }),
+                 H("pre", { class: "raw", text: JSON.stringify(r.cloud_payload, null, 2) }));
+  } else if (mode === "notes") {
+    cloud.append(H("p", { text: "🔒 不发送任何内容。整个过程完全在本机完成。" }));
+  } else {
+    cloud.append(H("p", { text: r.cloud_label ? `本对话中「普通对话」模式的消息会发送给 ${r.cloud_label}。` : "未配置云端，由本地模型回答，不联网。" }),
+                 H("p", { class: "small muted", text: "同一对话里「个性化建议」「问我的笔记」的问答不会被带上；也不使用你的笔记。" }));
+  }
+  if (mode === "chat") {
+    local.append(H("p", { text: "普通对话不读取你的笔记。" }));
+  } else {
+    const prof = r.local_chunks.filter((c) => c.profile).length;
+    local.append(H("div", { class: "small muted", text: `${r.local_chunks.length} 个片段：画像 ${prof} 个（每次都读），按相关性检索 ${r.local_chunks.length - prof} 个` }));
+    for (const w of r.warnings) local.append(H("p", { class: "small", text: "⚠️ " + w }));
+    for (const c of r.local_chunks) {
+      local.append(H("div", { class: "chunk" },
+        H("div", { class: "src" }, c.profile ? H("span", { class: "badge ink", text: "画像" }) : H("span", { class: "badge", text: "检索" }), " ", c.source, " · ", c.heading),
+        H("div", { class: "txt", text: c.text.length > 260 ? c.text.slice(0, 260) + "…" : c.text })));
+    }
+  }
+  out.append(H("div", { class: "cols" }, cloud, local));
+}
+
+// ------------------------------------------------------------------ reports
+async function renderReports(body) {
+  const list = await api("/api/wb/reports");
+  body.innerHTML = "";
+  if (!list.length) { body.append(H("div", { class: "empty", text: "还没有报告。在聊天里用「个性化建议」提问后，这里会出现完整报告。" })); return; }
+  const cur = S.tabs.report && list.find((r) => r.src + "/" + r.name === S.tabs.report) || list[0];
+  const left = H("div", { class: "list" });
+  for (const r of list) {
+    left.append(H("div", { class: "row" + (r === cur ? " on" : ""), onclick: () => { S.tabs.report = r.src + "/" + r.name; go("reports"); } },
+      H("div", { class: "q", text: r.question }), H("div", { class: "m", text: `${fmtTime(r.mtime)} · ${r.src === "chat" ? "聊天页面" : "终端"}` })));
+  }
+  const right = H("div", { class: "card md", html: "" });
+  const d = await api(`/api/wb/report?src=${encodeURIComponent(cur.src)}&name=${encodeURIComponent(cur.name)}`);
+  right.innerHTML = md(d.markdown);
+  body.append(H("div", { class: "split" }, left, right));
+}
+
+// ------------------------------------------------------------------ audit
+async function renderAudit(body) {
+  const rows = await api("/api/wb/audit");
+  const f = S.tabs.audit || "all";
+  const remote = rows.filter((r) => r.remote).length;
+  setTabs([["all", `全部 ${rows.length}`], ["remote", `发往云端 ${remote}`], ["local", `仅本地 ${rows.length - remote}`]], f,
+          (id) => { S.tabs.audit = id; go("audit"); });
+  const shown = rows.filter((r) => f === "all" || (f === "remote") === r.remote);
+  body.innerHTML = "";
+  if (!shown.length) { body.append(H("div", { class: "empty", text: "没有记录" })); return; }
+  const tb = H("tbody");
+  for (const r of shown) {
+    let preview = "—";
+    if (r.sent && r.sent.user) preview = r.sent.user;
+    else if (Array.isArray(r.sent) && r.sent.length) preview = r.sent[r.sent.length - 1].content;
+    const detail = H("tr", { style: "display:none" }, H("td", { colspan: 5 }, H("pre", { class: "raw", text: JSON.stringify(r.sent, null, 2) })));
+    const tr = H("tr", { class: r.sent ? "click" : "" },
+      H("td", { class: "num", style: "text-align:left", text: r.ts.replace("T", " ") }),
+      H("td", { text: MODE[r.mode] || r.mode }),
+      H("td", {}, r.remote ? statusEl("warn", "已发往云端") : statusEl("ok", "仅本地")),
+      H("td", { class: "small", text: r.remote ? r.target : "—" }),
+      H("td", { class: "small", text: preview.replace(/\s+/g, " ").slice(0, 60) }));
+    if (r.sent) tr.addEventListener("click", () => { detail.style.display = detail.style.display === "none" ? "" : "none"; });
+    tb.append(tr, detail);
+  }
+  body.append(H("table", { class: "t" }, H("thead", {}, H("tr", {},
+    ["时间", "模式", "是否联网", "发给", "内容（点击行查看完整内容）"].map((t) => H("th", { text: t })))), tb));
+}
+
+// ------------------------------------------------------------------ checks
+async function renderChecks(body) {
+  body.innerHTML = "";
+  const out = H("div");
+  const run = async (cloud) => {
+    out.innerHTML = ""; out.append(H("div", { class: "empty", text: cloud ? "检查中（包含一次很小的云端调用）…" : "检查中…" }));
+    try {
+      const res = await api("/api/wb/checks", "POST", { cloud });
+      out.innerHTML = "";
+      const tb = H("tbody");
+      for (const c of res) tb.append(H("tr", {}, H("td", { style: "width:130px;font-weight:600", text: c.name }),
+        H("td", {}, statusEl(c.status, { ok: "正常", warn: "注意", fail: "失败" }[c.status]), H("div", { class: "small", text: c.detail }),
+          c.hint ? H("div", { class: "small muted", text: "→ " + c.hint }) : null)));
+      out.append(H("table", { class: "t" }, tb));
+    } catch (e) { out.innerHTML = ""; out.append(H("div", { class: "empty", text: e.message })); }
+  };
+  body.append(H("div", { class: "btnrow", style: "margin:0 0 14px" },
+    H("button", { class: "btn dark", text: "检查（不调用云端）", onclick: () => run(false) }),
+    H("button", { class: "btn", text: "完整检查（含一次云端连通测试）", onclick: () => run(true) })), out);
+  run(false);
+}
+
+// ------------------------------------------------------------------ settings
+async function renderSettings(body) {
+  const s = await api("/api/wb/settings");
+  setPath(s.config_file);
+  body.innerHTML = "";
+  const group = (title, obj, names) => {
+    const tb = H("tbody");
+    for (const [k, v] of Object.entries(obj)) tb.append(H("tr", {}, H("td", { style: "width:180px", class: "muted", text: names[k] || k }), H("td", { text: String(v) })));
+    return H("div", { style: "margin-bottom:22px" }, H("h3", { style: "margin:0 0 6px", text: title }), H("table", { class: "t" }, tb));
+  };
+  body.append(
+    group("云端大模型", s.cloud, { preset: "服务", type: "接入方式", model: "模型", base_url: "接口地址", api_key: "API key", timeout: "超时（秒）" }),
+    group("本地模型", s.local, { type: "类型", base_url: "地址", chat_model: "对话模型", embed_model: "向量模型" }),
+    group("笔记", s.vault, { path: "笔记文件夹", profile_tag: "画像标签", private_tag: "私密标签", private_dirs: "私密文件夹", exclude_tags: "不作为上下文的标签" }),
+    group("流程参数", s.pipeline, { n_candidates: "云端候选数", n_supplement: "本地补充数", min_score: "推荐分数线（/20）", top_n: "最多推荐", retrieve_k: "每次检索片段数" }),
+    group("位置", s.paths, { data_dir: "数据文件夹", chat_dir: "聊天记录文件夹" }),
+    H("p", { class: "small muted", text: "修改模型、笔记路径等：编辑上面的 config.toml，然后关闭并重新打开工作台。" }),
+    H("div", { class: "btnrow" },
+      H("button", { class: "btn", text: "打开笔记文件夹", onclick: () => api("/api/open-folder", "POST", { target: "vault" }) }),
+      H("button", { class: "btn", text: "打开聊天记录文件夹", onclick: () => api("/api/open-folder", "POST", { target: "chat" }) }),
+      H("button", { class: "btn", text: "打开数据文件夹", onclick: () => api("/api/open-folder", "POST", { target: "data" }) }),
+      H("button", { class: "btn", text: "更换聊天记录文件夹…", onclick: changeChatDir })));
+}
+async function changeChatDir() {
+  try {
+    const r = await api("/api/pick-folder", "POST", {});
+    const path = r.path || prompt("输入聊天记录文件夹的路径：", (S.info && S.info.chat_dir) || "");
+    if (!path) return;
+    await api("/api/chat-dir", "POST", { path });
+    S.info = await api("/api/info"); go(S.page);
+  } catch (e) { alert(e.message); }
+}
+
+// ------------------------------------------------------------------ shared UI
+function showModal(title, html) { $("mTitle").textContent = title; $("mBody").innerHTML = html; $("modal").classList.add("show"); }
+$("mClose").onclick = () => $("modal").classList.remove("show");
+$("modal").onclick = (e) => { if (e.target.id === "modal") $("modal").classList.remove("show"); };
+
+function setTheme(t) {
+  S.theme = t; localStorage.setItem("zhiji-theme", t); document.documentElement.dataset.theme = t;
+  for (const b of $("themeSeg").children) b.classList.toggle("on", b.dataset.theme === t);
+  const f = document.getElementById("chat");
+  if (f && f.contentWindow) f.contentWindow.postMessage({ theme: t }, location.origin);
+}
+for (const b of $("themeSeg").children) b.onclick = () => setTheme(b.dataset.theme);
+for (const b of $("quickSeg").children) b.onclick = () => go(b.dataset.page);
+
+// one tooltip for every [data-tip] mark (hover and keyboard focus); text only
+const tip = $("tip");
+function showTip(el) {
+  const [first, ...rest] = el.dataset.tip.split("\n");
+  tip.textContent = ""; tip.append(H("strong", { text: first }), rest.length ? "\n" + rest.join("\n") : "");
+  const r = el.getBoundingClientRect(); tip.style.display = "block";
+  const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  tip.style.top = (r.top - tip.offsetHeight - 10) + "px";
+}
+document.addEventListener("pointerover", (e) => { const el = e.target.closest("[data-tip]"); if (el) showTip(el); });
+document.addEventListener("pointerout", (e) => { if (e.target.closest("[data-tip]")) tip.style.display = "none"; });
+document.addEventListener("focusin", (e) => { const el = e.target.closest("[data-tip]"); if (el) showTip(el); else tip.style.display = "none"; });
+document.addEventListener("scroll", () => { tip.style.display = "none"; }, true);
+
+$("reindexTop").onclick = async () => {
+  const b = $("reindexTop"); b.disabled = true; b.textContent = "索引中…";
+  try {
+    const job = await api("/api/reindex", "POST", {});
+    let j; do { await new Promise((r) => setTimeout(r, 800)); j = await api("/api/jobs/" + job.id); } while (j.status === "running" || j.status === "queued");
+    alert(j.logs.join("\n")); S.info = await api("/api/info"); updateLive(); go(S.page);
+  } catch (e) { alert(e.message); }
+  b.disabled = false; b.textContent = "⟳ 重新索引";
+};
+
+function updateLive() {
+  const i = S.info, live = $("live");
+  live.className = "live " + (i.error ? "bad" : "ok");
+  $("liveText").textContent = i.error ? "模型不可用" : "运行中";
+  live.title = i.error ? i.error : `云端：${i.cloud_remote ? i.cloud : "未配置"} ｜ 本地：${i.local}`;
+}
+
+(async function init() {
+  setTheme(S.theme);
+  buildNav();
+  try { S.info = await api("/api/info"); updateLive(); }
+  catch (e) { $("liveText").textContent = "无法连接本地服务"; $("live").className = "live bad"; }
+  const m = location.hash.match(/^#\/(\w+)/);
+  go(m ? m[1] : "overview");
+})();
+</script>
+</body>
+</html>

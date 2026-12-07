@@ -1,0 +1,29 @@
+[project]
+name = "zhiji"
+version = "0.1.0"
+description = "Let any LLM answer with your personal context, while your notes never leave your computer."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["pydantic>=2"]
+
+[project.optional-dependencies]
+# Only needed when the cloud provider is "anthropic" (uses the official SDK).
+anthropic = ["anthropic>=2.13"]
+
+[project.scripts]
+zhiji = "zhiji.cli:main"
+pca = "zhiji.cli:main"      # old name, kept for compatibility
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/zhiji"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

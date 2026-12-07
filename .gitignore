@@ -1,0 +1,20 @@
+# Secrets & personal data — never commit
+config.toml
+config.toml.bak
+.env
+secrets/
+data/
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

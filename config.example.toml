@@ -1,0 +1,65 @@
+# ============================================================================
+# 知己 Zhiji 配置示例
+# 推荐用向导生成：双击安装脚本，或运行 `uv run zhiji setup`
+# 手动配置：复制本文件为 config.toml，至少填写 [cloud] 和 [vault] 两部分。
+# config.toml 含有 API key，已被 .gitignore 排除，不要提交或分享。
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# ① 云端大模型（必填）：负责广泛地出主意，只会收到你的问题本身
+# ---------------------------------------------------------------------------
+[cloud]
+# 可选：openai | anthropic | gemini | deepseek | qwen | moonshot | zhipu | openrouter | custom | none
+#   custom = 任意 OpenAI 兼容接口（公司网关、自建 vLLM 等），需要同时填写 base_url
+#   none   = 不用云端，由本地模型代替（完全离线）
+preset = "deepseek"
+
+# 模型名：以服务商控制台的模型列表为准
+model = "填写模型名"
+
+# API key（三选一，推荐第一种）：
+#   1) 写进一个文件，这里写文件路径（secrets/ 已被 .gitignore 排除）：
+api_key_file = "secrets/cloud_api_key"
+#   2) 直接写在这里：api_key = "..."（config.toml 已被 .gitignore 排除，但不推荐）
+#   3) 设置环境变量 ZHIJI_CLOUD_API_KEY
+
+# base_url = "https://your-gateway.example.com/v1"   # preset = custom 时必填；其它 preset 可用来覆盖默认地址
+# json_mode = true      # 服务商不支持 response_format 时会自动关闭
+# timeout = 300         # 云端最长等待秒数；超时会自动改用本地模型生成候选，并在报告中注明
+
+# ---------------------------------------------------------------------------
+# ② 你的笔记文件夹（必填）：Markdown 文件夹或 Obsidian 仓库，只在本地读取
+# ---------------------------------------------------------------------------
+[vault]
+path = "examples/vault"            # 例如 "~/Documents/Obsidian/我的仓库"
+
+# 以下为可选项（括号内为默认值）
+# profile_tag  = "profile"         # 带这个标签的笔记 = 你的画像，每次都会完整读取
+# profile_dirs = ["_profile"]      # 放在这些文件夹里的笔记也算画像
+# private_tag  = "private"         # 带这个标签的笔记永远不读
+# private_dirs = ["private"]       # 这些文件夹里的笔记永远不读
+# ignore_dirs  = ["node_modules", "_attachments", "attachments"]   # 以 . 开头的文件夹（.obsidian 等）总是忽略
+# exclude_tags = ["zhiji-chat"]      # 带这些标签的笔记不作为个人上下文（网页版保存的聊天记录默认带 zhiji-chat）
+
+# ---------------------------------------------------------------------------
+# ③ 本地模型（可选，默认使用 Ollama）
+# ---------------------------------------------------------------------------
+# [local]
+# type        = "ollama"                    # ollama | openai_compatible（LM Studio、llama.cpp server、vLLM 等）
+# base_url    = "http://localhost:11434"    # LM Studio 一般是 http://localhost:1234/v1
+# chat_model  = "qwen3:8b"                  # 内存 8GB 可改为 qwen3:4b
+# embed_model = "bge-m3"
+# num_ctx     = 16384
+
+# ---------------------------------------------------------------------------
+# ④ 流程参数（可选）
+# ---------------------------------------------------------------------------
+# [pipeline]
+# n_candidates = 20          # 云端生成多少个候选
+# n_supplement = 3           # 本地根据你的笔记补充多少个
+# min_score    = 14          # 满分 20，低于此分不推荐
+# top_n        = 5
+# retrieve_k   = 6           # 每次检索多少个非画像片段
+
+# 索引、报告、审计日志的存放位置（默认 data/）。注意：data_dir 必须写在文件最开头、任何 [xxx] 之前，
+# 否则会被当成上一节的字段而报错。例如在第一行写：data_dir = "data"
